@@ -171,7 +171,7 @@ func (v *API) remoteRequest(method, uri string, token Token, body any, res any) 
 		if r, err = jsonBody(body); err != nil {
 			return err
 		}
-		req, err = newRequest(method, uri, r)
+		req, err = newRequest(method, uri, r, map[string]string{"Content-Type": jsonContent})
 	} else {
 		req, err = newRequest(method, uri, nil)
 	}

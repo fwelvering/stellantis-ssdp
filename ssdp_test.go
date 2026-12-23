@@ -6,7 +6,10 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"io"
 	"math/big"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -294,4 +297,31 @@ func TestSoftTokenSerial(t *testing.T) {
 
 	st.ID, st.K1, st.Secrets = "id", "k1", map[string]string{"svc": "secret"}
 	assert.True(t, st.Activated())
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestSendRemoteContentType(t *testing.T) {
+	id := "x." + base64.RawURLEncoding.EncodeToString([]byte(`{"sub": "account-1"}`)) + ".y"
+
+	var got *http.Request
+	v := &API{
+		identity: &Identity{token: Token{Access: "a", ID: id, Expiry: time.Now().Add(time.Hour)}},
+		plain: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			got = r
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(strings.NewReader(`{"remoteActionId": "1"}`)),
+				Header:     http.Header{"Content-Type": {"application/json"}},
+			}, nil
+		})},
+	}
+
+	rid, err := v.SendRemote("vin", "channel", Token{Access: "r"}, map[string]string{"k": "v"})
+	require.NoError(t, err)
+	assert.Equal(t, "1", rid)
+	assert.Equal(t, http.MethodPost, got.Method)
+	assert.Equal(t, "application/json", got.Header.Get("Content-Type"))
 }
