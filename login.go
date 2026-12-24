@@ -130,7 +130,7 @@ func hostOf(raw string) string {
 
 // do sends a request and returns status, body and headers. Redirects are not followed.
 func (l *login) do(req *http.Request) (int, []byte, http.Header, error) {
-	resp, err := l.client.Do(req)
+	resp, err := send(l.client, req)
 	if err != nil {
 		return 0, nil, nil, err
 	}
@@ -579,7 +579,7 @@ func tokenRequest(data url.Values, previous Token) (Token, error) {
 	}
 	req.SetBasicAuth(oauthClientID, oauthSecret)
 
-	resp, err := quietClient().Do(req)
+	resp, err := send(quietClient(), req)
 	if err != nil {
 		return Token{}, err
 	}

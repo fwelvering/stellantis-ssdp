@@ -1,6 +1,7 @@
 package ssdp
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -324,4 +325,19 @@ func TestSendRemoteContentType(t *testing.T) {
 	assert.Equal(t, "1", rid)
 	assert.Equal(t, http.MethodPost, got.Method)
 	assert.Equal(t, "application/json", got.Header.Get("Content-Type"))
+}
+
+func TestTransportErrorWithoutURL(t *testing.T) {
+	client := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return nil, context.DeadlineExceeded
+	})}
+
+	req, err := http.NewRequest(http.MethodGet, "https://example.com/accounts/vehicles/VIN123/telemetries/latest?token=secret", nil)
+	require.NoError(t, err)
+
+	err = doJSON(client, req, nil)
+	require.Error(t, err)
+	assert.ErrorIs(t, err, context.DeadlineExceeded)
+	assert.NotContains(t, err.Error(), "VIN123")
+	assert.NotContains(t, err.Error(), "secret")
 }

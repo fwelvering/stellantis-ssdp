@@ -482,7 +482,7 @@ func (s *SoftToken) call(action, mode string, params []param) (response, error) 
 		return nil, err
 	}
 
-	resp, err := s.client.Do(req)
+	resp, err := send(s.client, req)
 	if err != nil {
 		return nil, err
 	}

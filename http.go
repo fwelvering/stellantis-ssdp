@@ -3,9 +3,11 @@ package ssdp
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"slices"
 )
 
@@ -62,9 +64,21 @@ func jsonBody(v any) (io.Reader, error) {
 	return bytes.NewReader(b), nil
 }
 
+// send runs the request and drops the url from transport errors, it carries the vin, account ids and tokens
+func send(client *http.Client, req *http.Request) (*http.Response, error) {
+	resp, err := client.Do(req)
+
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		err = fmt.Errorf("%s: %w", ue.Op, ue.Err)
+	}
+
+	return resp, err
+}
+
 // doJSON sends the request and decodes the JSON response. Other than 2xx is a StatusError.
 func doJSON(client *http.Client, req *http.Request, res any) error {
-	resp, err := client.Do(req)
+	resp, err := send(client, req)
 	if err != nil {
 		return err
 	}
